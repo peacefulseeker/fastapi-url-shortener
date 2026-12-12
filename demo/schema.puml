@@ -1,6 +1,6 @@
 @startuml schema
 skinparam backgroundColor #fff
-skinparam handwritten false
+!option handwritten false
 
 actor Client
 participant "FastAPI Server" as API
