@@ -3,6 +3,7 @@ import daisyui from "daisyui";
 export default {
   content: [
     "../app/templates/**/*.html",
+    "./index.html",
     "./src/**/*.{js,ts}",
   ],
 
