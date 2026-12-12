@@ -7,6 +7,9 @@
 <script type="module" crossorigin src="{{ frontend_assets_url }}/index.js"></script>
 <link rel="stylesheet" crossorigin href="{{ frontend_assets_url }}/index.css">
 {% elif vite_origin %}
+{# Render-blocking stylesheet, as in production: CSS imported from main.ts is only
+   injected after the module runs, which shows unstyled HTML first. #}
+<link rel="stylesheet" href="{{ vite_origin }}/src/style.css">
 <script type="module" src="{{ vite_origin }}/@vite/client"></script>
 <script type="module" src="{{ vite_origin }}/src/main.ts"
     onerror="console.warn('Vite server should be running in order to serve frontend assets')"></script>
