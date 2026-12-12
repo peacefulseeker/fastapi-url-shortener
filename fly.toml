@@ -4,7 +4,7 @@
 #
 
 app = 'shortenurl'
-primary_region = 'arn'
+primary_region = 'fra'
 
 [http_service]
   internal_port = 8080
