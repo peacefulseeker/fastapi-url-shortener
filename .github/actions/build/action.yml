@@ -1,23 +1,20 @@
 name: 'Build FastAPI Application'
-description: 'Sets up Python, installs dependencies with Poetry, and builds the application'
+description: 'Installs Python and Poetry with mise (versions from mise.toml) and installs dependencies'
 runs:
   using: "composite"
 
   steps:
-    - name: Install Poetry
-      uses: snok/install-poetry@v1
+    - name: Install Python and Poetry
+      uses: jdx/mise-action@v2
       with:
-        version: 2.1.1
+        install_args: "python poetry"
+        cache: true
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
+    - name: Cache venv
+      uses: actions/cache@v4
       with:
-        cache: 'poetry'
-        python-version-file: 'pyproject.toml'
-
-    - name: save python version to the env
-      run: echo "PYTHON_VERSION=${{ steps.setup-python.outputs.python-version }}" >> $GITHUB_ENV
-      shell: bash
+        path: .venv
+        key: venv-${{ runner.os }}-${{ hashFiles('mise.toml', 'poetry.lock') }}
 
     - name: Install deps
       run: poetry install --no-interaction --no-root --with dev

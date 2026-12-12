@@ -1,18 +1,37 @@
 @startuml schema
 skinparam backgroundColor #fff
-skinparam handwritten false
+!option handwritten false
 
 actor Client
 participant "FastAPI Server" as API
 database "DynamoDB" as DynamoDB
 
 ' URL Creation Flow
-Client -> API: POST /api/v1/urls/shorten\n{url: string}
+Client -> API: POST /api/v1/urls/shorten\n(form: full_url, short_path?)\n[rate limit: 5/minute]
 activate API
-API -> API: Generate short_path
-API -> DynamoDB: PutItem\n(ShortPath, FullUrl, CreatedAt)
-DynamoDB --> API: Item created
-API --> Client: Return shortened URL\n{short_url: string}
+alt Custom short_path given
+    API -> DynamoDB: PutItem if ShortPath not exists\n(ShortPath, FullUrl, CreatedAt, ExpiresAt)
+    alt Path free
+        DynamoDB --> API: Item created
+        API --> Client: 201 {short_path, shortened_url, expires_at}
+    else Path taken
+        DynamoDB --> API: ConditionalCheckFailed
+        API --> Client: 400 path is taken
+    end
+else No short_path
+    API -> DynamoDB: Query FullUrl-index\n(by FullUrl)
+    alt URL already shortened
+        DynamoDB --> API: Existing ShortPath, ExpiresAt
+        API --> Client: 200 {short_path, shortened_url, expires_at}
+    else New URL
+        loop until generated ShortPath is unique
+            API -> API: Generate random short_path
+            API -> DynamoDB: PutItem if ShortPath not exists
+        end
+        DynamoDB --> API: Item created
+        API --> Client: 201 {short_path, shortened_url, expires_at}
+    end
+end
 deactivate API
 
 ' URL Redirect Flow
@@ -22,25 +41,28 @@ API -> DynamoDB: GetItem\n(by ShortPath)
 alt Item Found
     DynamoDB --> API: Return FullUrl
     API --> Client: HTTP 302 Redirect\nto original URL
+    API ->> DynamoDB: UpdateItem ADD Visits 1\n(background task)
 else Item Not Found
     DynamoDB --> API: No item found
-    API --> Client: HTTP 302 Redirect\nto homepage
+    API --> Client: HTTP 304 Redirect\nto homepage
 end
 deactivate API
 
-' List URLs Flow (Protected)
-Client -> API: GET /api/v1/urls/\n[Basic Auth Required]
+' Protected URL lookups
+Client -> API: GET /api/v1/urls\nGET /api/v1/urls/{short_path}\n[Basic Auth Required]
 activate API
 API -> API: Validate Basic Auth credentials
-API -> DynamoDB: Scan\n(fetch all URLs)
-DynamoDB --> API: Return URLs list
-API --> Client: Return URLs array as JSON
+API -> DynamoDB: Scan (all, paginated)\nor GetItem (by ShortPath)
+DynamoDB --> API: Item(s)
+API --> Client: JSON
 deactivate API
 
 note right of DynamoDB
   DynamoDB Urls Table Schema:
   - ShortPath (String) [Partition Key]
-  - FullUrl (String)
+  - FullUrl (String) [GSI: FullUrl-index]
   - CreatedAt (String)
+  - ExpiresAt (Number, unix timestamp)
+  - Visits (Number)
 end note
 @enduml
