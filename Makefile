@@ -26,10 +26,10 @@ docker-exec:
 
 # development
 dev:
-	fastapi dev app/main.py --port 8000 --host 0.0.0.0
+	poetry run fastapi dev app/main.py --port 8000 --host 0.0.0.0
 
 prod:
-	DEBUG=false fastapi run app/main.py --port 8000 --host 0.0.0.0
+	DEBUG=false poetry run fastapi run app/main.py --port 8000 --host 0.0.0.0
 
 lint:
 	poetry run ruff format --check app tests
@@ -91,3 +91,6 @@ servefrontend:
 deployfrontend:
 	cd frontend && sh ./deploy_assets_version_to_s3.sh
 
+# docs
+schema:
+	./scripts/generate-schema.sh
