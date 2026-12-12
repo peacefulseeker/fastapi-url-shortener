@@ -11,11 +11,13 @@ IMAGE_NAME=urlshortener
 IMAGE_TAG=latest
 IMAGE_NETWORK=url-shortener-network
 
+# run `make buildfrontend` first to include frontend assets (app/static/frontend) in the image
 docker-build:
 	docker build -t $(IMAGE_NAME):$(IMAGE_TAG) .
 
+# needs local DDB running on the compose network: `docker compose up -d`
 docker-run:
-	docker run --network $(IMAGE_NETWORK) \
+	docker run --rm --network $(IMAGE_NETWORK) \
 		-e DDB_ENDPOINT_URL=http://ddb:8000 \
 		-p 8080:8080 \
 		$(IMAGE_NAME):$(IMAGE_TAG)

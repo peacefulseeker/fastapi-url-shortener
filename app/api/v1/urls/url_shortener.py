@@ -14,6 +14,10 @@ if TYPE_CHECKING:  # pragma: no cover
 
 from app.config import settings
 
+# Top-level routes defined in app.main; a short path with one of these names would
+# never redirect, because the route takes priority over the catch-all redirect.
+RESERVED_SHORT_PATHS = frozenset({"health", "checkout", "success"})
+
 
 class ShortenUrlForm(BaseModel):
     short_path: str = Form()
@@ -90,6 +94,12 @@ class UrlShortener:
                 raise exc
 
     def _put_custom_url_item(self) -> UrlItem:
+        if self.data.short_path in RESERVED_SHORT_PATHS:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"'{self.data.short_path}' path is reserved, please use another one",
+            )
+
         try:
             return self._construct_and_insert_item()
         except botocore.exceptions.ClientError as exc:
