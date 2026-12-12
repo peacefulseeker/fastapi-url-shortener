@@ -1,4 +1,6 @@
-ARG PYTHON_VERSION=3.11-slim-bullseye
+# Must match the exact python pin in pyproject.toml: exported requirements carry a
+# python_full_version marker, and pip skips every package on any other version.
+ARG PYTHON_VERSION=3.11.11-slim-bookworm
 
 # Build stage for dependencies
 FROM python:${PYTHON_VERSION} AS builder
@@ -48,7 +50,7 @@ FROM python:${PYTHON_VERSION} AS app
 
     # Add healthcheck
     HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-        CMD curl -f http://localhost:8080/health || exit 1
+        CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/', timeout=4)" || exit 1
 
     # Add metadata
     LABEL org.opencontainers.image.source="https://github.com/peacefulseeker/fastapi-url-shortener" \
