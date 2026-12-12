@@ -50,7 +50,7 @@ FROM python:${PYTHON_VERSION} AS app
 
     # Add healthcheck
     HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-        CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/', timeout=4)" || exit 1
+        CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=4)" || exit 1
 
     # Add metadata
     LABEL org.opencontainers.image.source="https://github.com/peacefulseeker/fastapi-url-shortener" \

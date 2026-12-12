@@ -17,7 +17,14 @@ app.add_middleware(
     allow_origins=settings.cors_allowed_origins,
     allow_methods=settings.cors_allowed_methods,
 )
+
+
+def health() -> dict:
+    return {"status": "ok"}
+
+
 app.add_api_route("/", home, name="home")
+app.add_api_route("/health", health, include_in_schema=False)
 app.include_router(urls_api.router, prefix="/api/v1")
 app.include_router(donation_views.router)
 app.add_api_route("/{path:path}", catch_all_redirect, methods=["GET"])

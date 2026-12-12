@@ -9,7 +9,7 @@ from starlette import status
 from tests.conftest import mock_dependency
 
 from app.api.v1 import urls_api
-from app.api.v1.urls.url_shortener import UrlShortener
+from app.api.v1.urls.url_shortener import RESERVED_SHORT_PATHS, UrlShortener
 from app.db import get_db_table
 
 pytestmark = pytest.mark.usefixtures("ddb")
@@ -121,6 +121,13 @@ class TestShortenUrl(TestMixin):
 
         assert result.status_code == status.HTTP_400_BAD_REQUEST
         assert result.json() == {"detail": f"'{self.payload['short_path']}' path is taken, please use another one"}
+
+    @pytest.mark.parametrize("short_path", sorted(RESERVED_SHORT_PATHS))
+    def test_reserved_paths_disallowed(self, short_path):
+        result = self._shorten_url({"short_path": short_path, "full_url": "https://google.com"})
+
+        assert result.status_code == status.HTTP_400_BAD_REQUEST
+        assert result.json() == {"detail": f"'{short_path}' path is reserved, please use another one"}
 
     def test_generate_random_path(self):
         result = UrlShortener.generate_random_short_path()
