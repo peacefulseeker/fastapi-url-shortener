@@ -1,10 +1,7 @@
 test = poetry run pytest --capture=fd --verbosity=0
 
-# Include environment variables from .env file if it exists
-ifneq (,$(wildcard ./app/.env))
-    include ./app/.env
-    export
-endif
+# Load local settings only for DynamoDB commands and diagnostics.
+local_env = poetry run -- dotenv -f app/.env run -- sh -ec
 
 # production app builds for local testing
 IMAGE_NAME=urlshortener
@@ -56,18 +53,15 @@ testwithcoverage:
 		--cov-fail-under=90
 
 check-local-env:
-	@echo "Environment variables:"
-	@echo "======================"
-	@echo "AWS_ACCESS_KEY_ID: $${AWS_ACCESS_KEY_ID:-not set}"
-	@echo "AWS_SECRET_ACCESS_KEY: $${AWS_SECRET_ACCESS_KEY:-not set (length only)}"
-	@echo "AWS_REGION: $${AWS_REGION:-not set}"
-	@echo "DDB_TABLE_NAME: $(DDB_TABLE_NAME)"
-	@echo "DDB_ENDPOINT_URL: $${DDB_ENDPOINT_URL:-not set}"
-	@echo "======================"
+	@$(local_env) 'echo "AWS_ACCESS_KEY_ID: $${AWS_ACCESS_KEY_ID:+set}"; \
+		echo "AWS_SECRET_ACCESS_KEY: $${AWS_SECRET_ACCESS_KEY:+set}"; \
+		echo "AWS_REGION: $${AWS_REGION:-not set}"; \
+		echo "DDB_TABLE_NAME: $${DDB_TABLE_NAME:-not set}"; \
+		echo "DDB_ENDPOINT_URL: $${DDB_ENDPOINT_URL:-not set}"'
 
 create-ddb-table-local:
-	aws dynamodb create-table \
-		--table-name $$DDB_TABLE_NAME \
+	$(local_env) 'aws dynamodb create-table \
+		--table-name "$${DDB_TABLE_NAME:?missing DDB_TABLE_NAME}" \
 		--attribute-definitions \
 			AttributeName=ShortPath,AttributeType=S \
 			AttributeName=FullUrl,AttributeType=S \
@@ -79,10 +73,10 @@ create-ddb-table-local:
 			\"KeySchema\": [{\"AttributeName\": \"FullUrl\", \"KeyType\": \"HASH\"}], \
 			\"Projection\": {\"ProjectionType\": \"INCLUDE\", \"NonKeyAttributes\": [\"ExpiresAt\"]}, \
 			\"ProvisionedThroughput\": {\"ReadCapacityUnits\": 5, \"WriteCapacityUnits\": 5}}]" \
-		--endpoint-url $$DDB_ENDPOINT_URL
+		--endpoint-url "$${DDB_ENDPOINT_URL:?missing DDB_ENDPOINT_URL}"'
 
 remove-ddb-table-local:
-	aws dynamodb delete-table --table-name $$DDB_TABLE_NAME --endpoint-url $$DDB_ENDPOINT_URL
+	$(local_env) 'aws dynamodb delete-table --table-name "$${DDB_TABLE_NAME:?missing DDB_TABLE_NAME}" --endpoint-url "$${DDB_ENDPOINT_URL:?missing DDB_ENDPOINT_URL}"'
 
 buildfrontend:
 	cd frontend && pnpm run build
