@@ -2,7 +2,7 @@
 python = "3.11.11"
 poetry = "2.1.1"
 node = "20.9.0"
-pnpm = "9"
+pnpm = "9.15.9"
 aws-cli = "2"  # used by `make create-ddb-table-local`
 
 [env]
